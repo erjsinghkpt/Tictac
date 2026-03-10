@@ -1,12 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 // VIEW: This is what the player sees and interacts with
 // It displays data and sends user actions to the ViewModel
 public class PlayerView : MonoBehaviour
 {
     // UI elements - drag these in the Unity Inspector
-    public Text healthText;
-    public Text nameText;
+    public TextMeshProUGUI healthText;
+    public TextMeshProUGUI nameText;
     public Button damageButton;
     public Button healButton;
 

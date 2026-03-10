@@ -15,16 +15,13 @@ public class PlayerView : MonoBehaviour
 
     void Start()
     {
-        // SETUP: Create the Model and ViewModel
-        PlayerModel model = new PlayerModel("Hero", 100);
-        viewModel = new PlayerViewModel(model);
+        // GET ViewModel from central GameManager (not creating it here)
+        viewModel = GameManager.Instance.PlayerViewModel;
 
         // BINDING: Subscribe to ViewModel events
-        // When ViewModel says "health changed", we update the UI
         viewModel.OnHealthChanged += UpdateHealthDisplay;
 
         // BINDING: Connect buttons to ViewModel commands
-        // When button is clicked, tell ViewModel to do something
         damageButton.onClick.AddListener(() => viewModel.DamagePlayer(10));
         healButton.onClick.AddListener(() => viewModel.HealPlayer(15));
 

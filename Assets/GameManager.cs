@@ -1,0 +1,38 @@
+using UnityEngine;
+
+// GAME MANAGER: Central place where all non-Unity classes are created
+// This is a Singleton - only one exists in the entire game
+public class GameManager : MonoBehaviour
+{
+    // Singleton instance - accessible from anywhere via GameManager.Instance
+    public static GameManager Instance { get; private set; }
+
+    // ViewModels - created here, accessed by Views
+    public PlayerViewModel PlayerViewModel { get; private set; }
+
+    void Awake()
+    {
+        // Singleton setup - ensure only one GameManager exists
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject); // Persists between scenes
+
+        // INITIALIZE ALL NON-UNITY CLASSES HERE
+        InitializeGame();
+    }
+
+    private void InitializeGame()
+    {
+        // Create Models
+        PlayerModel playerModel = new PlayerModel("Hero", 100);
+
+        // Create ViewModels with their Models
+        PlayerViewModel = new PlayerViewModel(playerModel);
+
+        Debug.Log("Game initialized!");
+    }
+}

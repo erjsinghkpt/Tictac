@@ -342,13 +342,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3020014589791439996}
+  - component: {fileID: 7224176014627566670}
   m_Layer: 5
   m_Name: FindingPlayer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3020014589791439996
 RectTransform:
   m_ObjectHideFlags: 0
@@ -372,6 +373,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &7224176014627566670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4570067980332836860}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c66a8d1fbc482482386acd589af20c15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
 --- !u!1 &5413696330084290761
 GameObject:
   m_ObjectHideFlags: 0

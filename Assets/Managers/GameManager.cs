@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using System.Collections;
 
 // GAME MANAGER: Central place where all non-Unity classes are created
 // This is a Singleton - only one exists in the entire game
@@ -9,6 +11,8 @@ public class GameManager : MonoBehaviour
 
     // ViewModels - created here, accessed by Views
     public PlayerViewModel PlayerViewModel { get; private set; }
+
+    public event Action<int> OnGameStageChanged;
 
     void Awake()
     {
@@ -40,5 +44,17 @@ public class GameManager : MonoBehaviour
     {
         Debug.Log("Closing game...");
         Application.Quit();
+    }
+
+    public void FindMeAGame()
+    {
+        Debug.Log("Finding a Game");
+        StartCoroutine(StartGameAfterDelay());
+    }
+
+    private IEnumerator StartGameAfterDelay()
+    {
+        yield return new WaitForSeconds(5f);
+        OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameStart);
     }
 }

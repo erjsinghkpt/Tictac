@@ -5,7 +5,8 @@ public class CanvasManager : MonoBehaviour
     public enum CanvasState
     {   
         EnterNameView,
-        SearchPlayerView
+        SearchPlayerView,
+        GameStart
     }
 
     public static  CanvasManager Instance { get; private set; }
@@ -19,6 +20,7 @@ public class CanvasManager : MonoBehaviour
     {
         viewModel = GameManager.Instance.PlayerViewModel;
         viewModel.OnNameChanged += OnNameChanged;
+        GameManager.Instance.OnGameStageChanged += OnGameStageChanged;
         if( Instance == null)
         {  
             Instance = this;
@@ -30,7 +32,7 @@ public class CanvasManager : MonoBehaviour
         onStateChange();
         
     }
-    public void OnNameChanged(string name)
+    void OnNameChanged(string name)
     {
         if(name != "" && name != null){
             currentState = CanvasState.SearchPlayerView;
@@ -38,11 +40,20 @@ public class CanvasManager : MonoBehaviour
         }
     }
 
+    void OnGameStageChanged(int stage)
+    {
+        if((CanvasState)stage == CanvasState.GameStart)
+        {
+            currentState = CanvasState.GameStart;
+            onStateChange();
+        }
+    }
     // Update is called once per frame
     void onStateChange(string name = "")
     {
         EnterNameViewPrefab.SetActive(false);
         SearchPlayerViewPrefab.SetActive(false);
+        GameBoard.SetActive(false);
         switch (currentState)
         {
             case CanvasState.EnterNameView:
@@ -50,6 +61,10 @@ public class CanvasManager : MonoBehaviour
                 break;
             case CanvasState.SearchPlayerView:
                 SearchPlayerViewPrefab.SetActive(true);
+                GameManager.Instance.FindMeAGame();
+                break;
+            case CanvasState.GameStart:
+                GameBoard.SetActive(true);
                 break;
         }
     }

@@ -13,6 +13,7 @@ public class CanvasManager : MonoBehaviour
     private CanvasState currentState = CanvasState.EnterNameView;
     [SerializeField] private GameObject EnterNameViewPrefab;
     [SerializeField] private GameObject SearchPlayerViewPrefab;
+    [SerializeField] private GameObject GameBoard;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {

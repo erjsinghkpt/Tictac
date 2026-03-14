@@ -35,4 +35,10 @@ public class GameManager : MonoBehaviour
 
         Debug.Log("Game initialized!");
     }
+
+    public void CloseGame()
+    {
+        Debug.Log("Closing game...");
+        Application.Quit();
+    }
 }

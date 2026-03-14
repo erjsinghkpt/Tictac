@@ -27,4 +27,8 @@ public class PlayerModel
         health += amount;
         if (health > 100) health = 100; // Cap at 100
     }
+    public void ChangeName(string newName)
+    {
+        playerName = newName;
+    }
 }

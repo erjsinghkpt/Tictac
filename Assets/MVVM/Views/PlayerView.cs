@@ -5,8 +5,8 @@ using TMPro;
 // It displays data and sends user actions to the ViewModel
 public class PlayerView : MonoBehaviour
 {
-    public TMP_InputField nameText;
-    public Button changeNameButton;
+    [SerializeField] private TMP_InputField nameText;
+    [SerializeField] private Button changeNameButton;
 
     // Reference to the ViewModel
     private PlayerViewModel viewModel;

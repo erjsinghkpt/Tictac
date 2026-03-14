@@ -1,3 +1,5 @@
+using UnityEngine;
+using UnityEngine.UI;
 using System;
 // VIEWMODEL: The middleman between Model (data) and View (UI)
 // It prepares data for display and handles user actions
@@ -34,5 +36,13 @@ public class PlayerViewModel
         model.Heal(amount);
         // Notify the View that health changed
         OnHealthChanged?.Invoke(model.GetHealth());
+    }
+
+    public void ChangeName(string newName)
+    {
+        Debug.Log($"Changing name to: {newName}");
+        model.ChangeName(newName);
+        // Notify the View that name changed
+        OnNameChanged?.Invoke(model.GetName());
     }
 }

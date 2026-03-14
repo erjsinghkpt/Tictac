@@ -171,10 +171,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ede7168dcf0884bbbaa478471fb75210, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerView
-  healthText: {fileID: 2018308733}
-  nameText: {fileID: 627435470}
-  damageButton: {fileID: 384677460}
-  healButton: {fileID: 308198675}
+  nameText: {fileID: 0}
+  changeNameButton: {fileID: 0}
 --- !u!1 &308198673
 GameObject:
   m_ObjectHideFlags: 0
@@ -2411,6 +2409,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1612034164}
+  - component: {fileID: 1612034165}
   m_Layer: 5
   m_Name: EnterLobby
   m_TagString: Untagged
@@ -2442,6 +2441,20 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1612034165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1612034163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ede7168dcf0884bbbaa478471fb75210, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerView
+  nameText: {fileID: 1792750027}
+  changeNameButton: {fileID: 1531623732}
 --- !u!1 &1683392344
 GameObject:
   m_ObjectHideFlags: 0

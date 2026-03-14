@@ -5,11 +5,8 @@ using TMPro;
 // It displays data and sends user actions to the ViewModel
 public class PlayerView : MonoBehaviour
 {
-    // UI elements - drag these in the Unity Inspector
-    public TextMeshProUGUI healthText;
-    public TextMeshProUGUI nameText;
-    public Button damageButton;
-    public Button healButton;
+    public TMP_InputField nameText;
+    public Button changeNameButton;
 
     // Reference to the ViewModel
     private PlayerViewModel viewModel;
@@ -18,30 +15,29 @@ public class PlayerView : MonoBehaviour
     {
         // GET ViewModel from central GameManager (not creating it here)
         viewModel = GameManager.Instance.PlayerViewModel;
-
-        // BINDING: Subscribe to ViewModel events
-        viewModel.OnHealthChanged += UpdateHealthDisplay;
-
-        // BINDING: Connect buttons to ViewModel commands
-        damageButton.onClick.AddListener(() => viewModel.DamagePlayer(10));
-        healButton.onClick.AddListener(() => viewModel.HealPlayer(15));
-
-        // Initial display
-        UpdateHealthDisplay(viewModel.Health);
-        nameText.text = viewModel.Name;
+        viewModel.OnNameChanged += UpdateName;
+        if(changeNameButton != null)
+        {
+            changeNameButton.onClick.AddListener(() => viewModel.ChangeName(nameText.text)); // You can add a method to change the name, e.g., show an input field
+        }
+        UpdateName(viewModel.Name);
     }
 
-    // This method updates the UI when data changes
-    private void UpdateHealthDisplay(int newHealth)
+
+    private void UpdateName(string newName)
     {
-        healthText.text = $"Health: {newHealth}";
+        if(nameText != null)
+        {
+            Debug.Log($"nameText type: {nameText.GetType()}, gameObject active: {nameText.gameObject.activeInHierarchy}");
+             nameText.text = newName;
+            Debug.Log($"Updating name in View to: {newName} - Updated Text: {nameText.text}");
+        }
     }
 
     // Clean up when destroyed
     void OnDestroy()
     {
-        viewModel.OnHealthChanged -= UpdateHealthDisplay;
-        damageButton.onClick.RemoveAllListeners();
-        healButton.onClick.RemoveAllListeners();
+        viewModel.OnNameChanged -= UpdateName;
+        changeNameButton.onClick.RemoveAllListeners();
     }
 }

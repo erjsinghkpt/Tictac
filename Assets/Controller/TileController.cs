@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class TileController : MonoBehaviour
@@ -19,12 +20,11 @@ public class TileController : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        Cross.SetActive(false);
-        Cicle.SetActive(false);
+        OnSetValue((int)m_TileState);
     }
 
     // Update is called once per frame
-    void OnSetValue(int value)
+    public void OnSetValue(int value)
     {
         m_TileState = (TileState)value;
         switch (m_TileState)

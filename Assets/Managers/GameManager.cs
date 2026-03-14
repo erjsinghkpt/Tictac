@@ -59,4 +59,12 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(5f);
         OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameStart);
     }
+
+    public int AddTileToBoard(int id)
+    {
+         int row = (id - 1) / 3;
+         int col = (id - 1) % 3;
+         Debug.Log($"Row: {row}, Col: {col} for {id}");
+        return _gameModel.MakeMove(row, col);
+    }
 }

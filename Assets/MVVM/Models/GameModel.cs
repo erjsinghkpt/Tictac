@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 /// <summary>
 /// GameModel contains the full game state and rules for Tic-Tac-Toe.
@@ -35,15 +36,15 @@ public class GameModel
     /// Attempts to place a move on the board.
     /// Returns false if the move is invalid.
     /// </summary>
-    public bool MakeMove(int row, int col)
+    public int MakeMove(int row, int col)
     {
         // Do not allow moves if game is finished
         if (IsGameOver)
-            return false;
+            return 0;
 
         // Do not allow move if cell is already filled
         if (Board[row, col] != 0)
-            return false;
+            return 0;
 
         // Place the move
         Board[row, col] = CurrentPlayer;
@@ -57,7 +58,7 @@ public class GameModel
             CurrentPlayer = CurrentPlayer == 1 ? 2 : 1;
         }
 
-        return true;
+        return Board[row, col];
     }
 
 
@@ -66,6 +67,15 @@ public class GameModel
     /// </summary>
     private void CheckWinner()
     {
+      string str = "";
+        for (int r = 0; r < 3; r++) {
+          for (int c = 0; c < 3; c++)
+          {
+            str += Board[r, c] +" ";
+          }
+          str += "\n";
+        }
+        Debug.Log(str);
         // Check rows and columns
         for (int i = 0; i < 3; i++)
         {
@@ -118,7 +128,8 @@ public class GameModel
 
         if (boardFull)
         {
-            IsGameOver = true;
+          Debug.Log("Draw!");
+          IsGameOver = true;
         }
     }
 
@@ -130,6 +141,7 @@ public class GameModel
     {
         Winner = player;
         IsGameOver = true;
+        Debug.Log("SetWinner " + Winner);
     }
 
 

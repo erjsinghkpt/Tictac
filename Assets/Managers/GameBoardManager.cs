@@ -26,6 +26,16 @@ public class GameBoardManager : MonoBehaviour
     public void AddTile( int tileId )
     {
         Debug.Log("Adding tile: " + tileId);
-        
+        int playerId = GameManager.Instance.AddTileToBoard(tileId);
+        if(playerId != 0)
+        {
+            int indx = tileId - 1;
+            GameObject newTile =  GameObject.Instantiate(TilePrefab, Tiles[indx].transform);
+            newTile.GetComponent<TileController>().OnSetValue(playerId);
+            Debug.Log($"Added Tile at {tileId}");
+        } else
+        {
+            Debug.Log("Tile Alread Present");
+        }
     }
 }

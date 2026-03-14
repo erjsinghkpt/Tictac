@@ -8,6 +8,7 @@ public class GameManager : MonoBehaviour
 {
     // Singleton instance - accessible from anywhere via GameManager.Instance
     public static GameManager Instance { get; private set; }
+    private GameModel _gameModel;
 
     // ViewModels - created here, accessed by Views
     public PlayerViewModel PlayerViewModel { get; private set; }
@@ -36,6 +37,7 @@ public class GameManager : MonoBehaviour
 
         // Create ViewModels with their Models
         PlayerViewModel = new PlayerViewModel(playerModel);
+        _gameModel = new GameModel();
 
         Debug.Log("Game initialized!");
     }

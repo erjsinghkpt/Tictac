@@ -77,11 +77,8 @@ public class GameManager : MonoBehaviour
         // ONLY once the room is joined do we change the UI/Stage!
         OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameStart);
     }
-    public int AddTileToBoard(int id)
+    public async void AddTileToBoard(int id)
     {
-         int row = (id - 1) / 3;
-         int col = (id - 1) % 3;
-         Debug.Log($"Row: {row}, Col: {col} for {id}");
-        return _gameModel.MakeMove(row, col);
+        await _gameModel.MakeMove(id);
     }
 }

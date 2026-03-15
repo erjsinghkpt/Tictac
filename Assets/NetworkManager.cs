@@ -3,22 +3,21 @@ using Nakama;
 using System.Threading.Tasks;
 using System;
 using System.Collections.Generic;
+using System.Text;
 
 public class NakamaConnectionManager : MonoBehaviour
 {
-    // Singleton instance so any script can access the connection
     public static NakamaConnectionManager Instance { get; private set; }
 
-    // The HTTP Client (used for login, leaderboards, and RPCs)
     public IClient Client { get; private set; }
-    
-    // The User's Session (holds their auth token)
     public ISession Session { get; private set; }
-    
-    // The persistent WebSocket (used for matchmaking and live game state)
     public ISocket Socket { get; private set; }
+    
+    // Store the current match so we can send data to it later
+    public IMatch CurrentMatch { get; private set; }
+    // Any script can subscribe to this to listen for board updates!
+    public event Action<MatchStatePayload> OnMatchStateReceived;
 
-    // Local Docker Configuration
     private const string Scheme = "http";
     private const string Host = "127.0.0.1";
     private const int Port = 7350;
@@ -26,7 +25,6 @@ public class NakamaConnectionManager : MonoBehaviour
 
     private async void Awake()
     {
-        // Enforce Singleton Pattern: Only one connection manager should exist
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -34,7 +32,7 @@ public class NakamaConnectionManager : MonoBehaviour
         }
         
         Instance = this;
-        DontDestroyOnLoad(gameObject); // Keep the connection alive if we load a new Unity Scene
+        DontDestroyOnLoad(gameObject);
 
         await ConnectToServerAsync();
     }
@@ -43,116 +41,99 @@ public class NakamaConnectionManager : MonoBehaviour
     {
         try
         {
-            // 1. Setup the HTTP Client
             Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
-
-            // 2. Authenticate the User
             string deviceId = SystemInfo.deviceUniqueIdentifier;
             Session = await Client.AuthenticateDeviceAsync(deviceId);
-            Debug.Log($"<color=green>Successfully Authenticated!</color> User ID: {Session.UserId}");
-
-            // 3. Setup and Connect the WebSocket
-            Socket = Client.NewSocket();
             
-            // ConnectAsync takes two parameters: the session, and a boolean for "appear online".
-            // Setting it to 'true' tells Nakama's Presence system that this user is active.
+            Socket = Client.NewSocket();
+
+            // --- THE LISTENER ---
+            // Subscribe to incoming match messages BEFORE connecting
+            Socket.ReceivedMatchState += OnReceivedMatchState;
+            
             await Socket.ConnectAsync(Session, true);
-            Debug.Log("<color=cyan>WebSocket Connected!</color> Ready for real-time multiplayer.");
-        }
-        catch (ApiResponseException ex)
-        {
-            Debug.LogError($"Nakama API Error: {ex.Message} (Status: {ex.StatusCode})");
+            Debug.Log("<color=cyan>Nakama Ready!</color> Socket Connected.");
         }
         catch (Exception ex)
         {
-            Debug.LogError($"General Connection Error: {ex.Message}");
+            Debug.LogError($"Connection Error: {ex.Message}");
         }
     }
 
-    public async Task TestHelloWorldRPC()
-    {
-        try
-        {
-            Debug.Log("NakamaTest: Requesting 'hello_world' via NakamaConnectionManager...");
-
-            // Safety check
-            if (Client == null || Session == null)
-            {
-                Debug.LogError("NakamaConnectionManager is not ready or failed to connect!");
-                return;
-            }
-
-            // 2. Call the RPC using the centralized connection
-            var rpcResponse = await Client.RpcAsync(Session, "hello_world", "{}");
-
-            // 3. Output Result
-            Debug.Log($"<color=cyan>NakamaTest Response:</color> {rpcResponse.Payload}");
-        }
-        catch (ApiResponseException ex)
-        {
-            Debug.LogError($"Nakama API Error: {ex.Message} (Status: {ex.StatusCode})");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"General Error: {ex.Message}");
-        }
-    }
+    // =======================================================================
+    // MATCHMAKING & DATA FLOW
+    // =======================================================================
 
     public async Task TryJoinOrCreateGame()
     {
-        try
+        if (Socket == null || !Socket.IsConnected)
         {
-            Debug.Log("NakamaTest: Requesting 'try_join_or_create' via NakamaConnectionManager...");
-
-            // 1. Safety check (Make sure you also check that your Socket is connected!)
-            if (Client == null || Session == null || Socket == null)
-            {
-                Debug.LogError("NakamaConnectionManager is not ready! Client, Session, or Socket is null.");
-                return;
-            }
-
-            // 2. Call the RPC to get a Match ID from the server
-            var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", "{}");
-            Debug.Log($"<color=cyan>NakamaTest RPC Response:</color> {rpcResponse.Payload}");
-
-            // 3. Parse the Match ID from the JSON payload
-            // Nakama has a built-in JSON parser we can use to extract the string
-            var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(rpcResponse.Payload);
-            
-            if (responseData.TryGetValue("matchId", out string matchId))
-            {
-                Debug.Log($"Received Match ID: {matchId}. Attempting to connect via Socket...");
-
-                // 4. Use the real-time Socket to actually join the room
-                var match = await Socket.JoinMatchAsync(matchId);
-                
-                Debug.Log($"<color=green>Success!</color> Joined match: {match.Id}");
-                
-                // Note: You might want to save the 'match' object to a class variable here 
-                // so you can use it later to send gameplay data (like Tic-Tac-Toe moves).
-            }
-            else
-            {
-                Debug.LogError("Server responded, but couldn't find 'matchId' in the payload.");
-            }
+            Debug.LogError("Socket not connected! Cannot join match.");
+            return;
         }
-        catch (ApiResponseException ex)
+
+        var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", "{}");
+        var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(rpcResponse.Payload);
+        
+        if (responseData.TryGetValue("matchId", out string matchId))
         {
-            Debug.LogError($"Nakama API Error: {ex.Message} (Status: {ex.StatusCode})");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"General Error: {ex.Message}");
+            // Join the match and save the reference to CurrentMatch
+            CurrentMatch = await Socket.JoinMatchAsync(matchId);
+            Debug.Log($"<color=green>Joined Match:</color> {CurrentMatch.Id}");
         }
     }
-    // It is very important to safely close WebSockets when the game shuts down.
-    // Otherwise, the server will keep them "alive" until they time out.
+
+    /// <summary>
+    /// Sends a move (OpCode 1) to the server. 
+    /// index: 0-8 representing the Tic-Tac-Toe grid.
+    /// </summary>
+    public async Task SendMove(int index)
+    {
+       if (CurrentMatch == null) return;
+
+        // Create a simple JSON payload: {"position": 4}
+        string payload = "{\"position\":" + index + "}";
+        byte[] newState = Encoding.UTF8.GetBytes(payload);
+
+        // OpCode 1 = "Move" as defined in our TypeScript backend
+        await Socket.SendMatchStateAsync(CurrentMatch.Id, 1, newState);
+        Debug.Log($"Sent move to position: {index}");
+    }
+
+    /// <summary>
+    /// Called automatically whenever the server broadcasts a message to this match.
+    /// </summary>
+    private void OnReceivedMatchState(IMatchState matchState)
+    {
+        // Check if the message is a "Board Update" (OpCode 1)
+        if (matchState.OpCode == 1)
+        {
+            string json = Encoding.UTF8.GetString(matchState.State);
+            Debug.Log($"<color=yellow>Board Update Received:</color> {json}");
+            // NEXT STEP: Trigger your UI to redraw the board using this JSON!
+            // 3. Parse the JSON into a C# Object
+            var state = Nakama.TinyJson.JsonParser.FromJson<MatchStatePayload>(json);
+
+            // 4. FIRE THE EVENT (Broadcast it)
+            // The '?.' ensures it only fires if something is actually listening
+            OnMatchStateReceived?.Invoke(state);
+        }
+    }
+
     private async void OnApplicationQuit()
     {
         if (Socket != null)
         {
-            Debug.Log("Closing Nakama Socket...");
             await Socket.CloseAsync();
         }
     }
+}
+
+[System.Serializable]
+public class MatchStatePayload
+{
+    public string[] board; // Matches 'board' in TypeScript
+    public string nextTurn; // Matches 'nextTurn'
+    public string botUserId; // Matches 'botUserId'
+    public bool isBotMatch; // Matches 'isBotMatch'
 }

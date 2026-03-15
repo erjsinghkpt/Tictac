@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
-
+using System.Collections;
+using System.Threading.Tasks;
+using System.Collections.Generic;
 /// <summary>
 /// GameModel contains the full game state and rules for Tic-Tac-Toe.
 /// It does NOT depend on Unity. This keeps the logic clean and testable.
@@ -31,13 +33,18 @@ public class GameModel
     // Winning player (0 = no winner / draw)
     public int Winner { get; private set; } = 0;
 
-
-    /// <summary>
-    /// Attempts to place a move on the board.
-    /// Returns false if the move is invalid.
+/// <summary>
+    /// Attempts to place a move on the board locally (Client-Side Prediction),
+    /// then syncs that move to the server.
+    /// Returns 0 if the move is invalid.
     /// </summary>
-    public int MakeMove(int row, int col)
+    public async Task<int> MakeMove(int buttonIndex)
     {
+        // Calculate 2D array position from the 1-9 button index
+        int row = (buttonIndex - 1) / 3;
+        int col = (buttonIndex - 1) % 3;
+        Debug.Log($"Row: {row}, Col: {col} for {buttonIndex}");
+        
         // Do not allow moves if game is finished
         if (IsGameOver)
             return 0;
@@ -46,18 +53,22 @@ public class GameModel
         if (Board[row, col] != 0)
             return 0;
 
-        // Place the move
+        // 1. LOCAL UPDATE: Place the move immediately for a snappy UI
         Board[row, col] = CurrentPlayer;
 
-        // Check if this move wins the game
+        // 2. LOCAL UPDATE: Check if this move wins the game
         CheckWinner();
 
-        // If game still running, switch player
+        // 3. LOCAL UPDATE: If game still running, switch player
         if (!IsGameOver)
         {
             CurrentPlayer = CurrentPlayer == 1 ? 2 : 1;
         }
-
+        
+        // 4. NETWORK: Tell the server what we just did so it can update the opponent!
+        // (Assuming SendMove expects the 0-8 index, we send buttonIndex - 1)
+        await NakamaConnectionManager.Instance.SendMove(buttonIndex - 1);
+        
         return Board[row, col];
     }
 

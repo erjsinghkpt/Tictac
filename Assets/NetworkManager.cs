@@ -2,6 +2,7 @@ using UnityEngine;
 using Nakama;
 using System.Threading.Tasks;
 using System;
+using System.Collections.Generic;
 
 public class NakamaConnectionManager : MonoBehaviour
 {
@@ -68,6 +69,74 @@ public class NakamaConnectionManager : MonoBehaviour
         }
     }
 
+    public async Task TestHelloWorldRPC()
+    {
+        try
+        {
+            Debug.Log("NakamaTest: Requesting 'hello_world' via NakamaConnectionManager...");
+
+            // Safety check
+            if (Client == null || Session == null)
+            {
+                Debug.LogError("NakamaConnectionManager is not ready or failed to connect!");
+                return;
+            }
+
+            // 2. Call the RPC using the centralized connection
+            var rpcResponse = await Client.RpcAsync(Session, "hello_world", "{}");
+
+            // 3. Output Result
+            Debug.Log($"<color=cyan>NakamaTest Response:</color> {rpcResponse.Payload}");
+        }
+        catch (ApiResponseException ex)
+        {
+            Debug.LogError($"Nakama API Error: {ex.Message} (Status: {ex.StatusCode})");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"General Error: {ex.Message}");
+        }
+    }
+
+    public async Task TryJoinOrCreateGame()
+    {
+        try
+        {
+            Debug.Log("NakamaTest: Requesting 'try_join_or_create' via NakamaConnectionManager...");
+
+            // 1. Safety check (Make sure you also check that your Socket is connected!)
+            if (Client == null || Session == null || Socket == null)
+            {
+                Debug.LogError("NakamaConnectionManager is not ready! Client, Session, or Socket is null.");
+                return;
+            }
+
+            // 2. Call the RPC to get a Match ID from the server
+            var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", "{}");
+            Debug.Log($"<color=cyan>NakamaTest RPC Response:</color> {rpcResponse.Payload}");
+
+            // 3. Parse the Match ID from the JSON payload
+            // Nakama has a built-in JSON parser we can use to extract the string
+            var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(rpcResponse.Payload);
+            
+            if (responseData.TryGetValue("matchId", out string matchId))
+            {
+                Debug.Log($"Received Match ID: {matchId}. Attempting to connect via Socket...");
+            }
+            else
+            {
+                Debug.LogError("Server responded, but couldn't find 'matchId' in the payload.");
+            }
+        }
+        catch (ApiResponseException ex)
+        {
+            Debug.LogError($"Nakama API Error: {ex.Message} (Status: {ex.StatusCode})");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"General Error: {ex.Message}");
+        }
+    }
     // It is very important to safely close WebSockets when the game shuts down.
     // Otherwise, the server will keep them "alive" until they time out.
     private async void OnApplicationQuit()

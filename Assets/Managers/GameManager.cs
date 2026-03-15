@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
 using System.Collections;
-
+using System.Threading.Tasks;
+using System.Collections.Generic;
 // GAME MANAGER: Central place where all non-Unity classes are created
 // This is a Singleton - only one exists in the entire game
 public class GameManager : MonoBehaviour
@@ -48,18 +49,34 @@ public class GameManager : MonoBehaviour
         Application.Quit();
     }
 
-    public void FindMeAGame()
+    // 1. Change 'void' to 'async void' so this button click can wait for Tasks
+    public async void FindMeAGame()
     {
-        Debug.Log("Finding a Game");
-        StartCoroutine(StartGameAfterDelay());
+        Debug.Log("Finding a Game...");
+        
+        // 2. Ditch StartCoroutine entirely and just await the Task!
+        await StartGameAfterDelay();
     }
 
-    private IEnumerator StartGameAfterDelay()
+// 1. We change the Coroutine into an async method
+    private async Task StartGameAfterDelay()
     {
-        yield return new WaitForSeconds(5f);
+        // 2. This is the modern async equivalent of 'yield return new WaitForSeconds(3f)'
+        // Task.Delay uses milliseconds, so 3 seconds = 3000ms
+        await Task.Delay(3000);
+
+        // 3. Now we can safely and properly wait for matchmaking to finish!
+        await TestMatchmaking();
+    }
+
+    private async Task TestMatchmaking()
+    {
+        // Wait for Nakama to find or create the room...
+        await NakamaConnectionManager.Instance.TryJoinOrCreateGame();
+        
+        // ONLY once the room is joined do we change the UI/Stage!
         OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameStart);
     }
-
     public int AddTileToBoard(int id)
     {
          int row = (id - 1) / 3;

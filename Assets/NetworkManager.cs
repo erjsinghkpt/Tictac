@@ -122,6 +122,14 @@ public class NakamaConnectionManager : MonoBehaviour
             if (responseData.TryGetValue("matchId", out string matchId))
             {
                 Debug.Log($"Received Match ID: {matchId}. Attempting to connect via Socket...");
+
+                // 4. Use the real-time Socket to actually join the room
+                var match = await Socket.JoinMatchAsync(matchId);
+                
+                Debug.Log($"<color=green>Success!</color> Joined match: {match.Id}");
+                
+                // Note: You might want to save the 'match' object to a class variable here 
+                // so you can use it later to send gameplay data (like Tic-Tac-Toe moves).
             }
             else
             {

@@ -37,92 +37,88 @@ public class NakamaConnectionManager : MonoBehaviour
         await ConnectToServerAsync();
     }
 
-  private async Task ConnectToServerAsync()
-{
-    try
+    private async Task ConnectToServerAsync()
     {
-        Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
-        string deviceId = SystemInfo.deviceUniqueIdentifier;
-        Session = await Client.AuthenticateDeviceAsync(deviceId);
-        
-        // 2. Setup Socket
-Socket = Client.NewSocket(useMainThread: true); 
-
-// FIX: 'Connected' usually takes 0 arguments. 
-// If it errors again, try: Socket.Connected += (conn) => { ... };
-Socket.Connected += () => Debug.Log("<color=green>Socket Connected.</color>");
-
-// FIX: 'Closed' expects a string (the reason why it closed)
-Socket.Closed += (reason) => Debug.Log($"<color=red>Socket Closed. Reason: {reason}</color>");
-
-// Also add this to catch server-side errors (like if your Match ID is wrong)
-Socket.ReceivedError += (err) => Debug.LogError($"Nakama Socket Error: {err.Message}");
-
-Socket.ReceivedMatchState += OnReceivedMatchState;
-
-        
-        // Connect
-        await Socket.ConnectAsync(Session, true);
-
-        // --- THE SETTLE CHECK ---
-        // Give the Unity thread 1-2 frames to update the IsConnected property
-        await Task.Delay(100); 
-
-        if (Socket.IsConnected)
+        try
         {
-            Debug.Log("<color=cyan>Nakama Ready!</color> Socket is confirmed connected.");
+            Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
+            string deviceId = SystemInfo.deviceUniqueIdentifier;
+            Session = await Client.AuthenticateDeviceAsync(deviceId);
+            
+            // Setup Socket
+            Socket = Client.NewSocket(useMainThread: true); 
+
+            Socket.Connected += () => Debug.Log("<color=green>Socket Connected.</color>");
+            Socket.Closed += (reason) => Debug.Log($"<color=red>Socket Closed. Reason: {reason}</color>");
+            Socket.ReceivedError += (err) => Debug.LogError($"Nakama Socket Error: {err.Message}");
+            Socket.ReceivedMatchState += OnReceivedMatchState;
+            
+            // Connect
+            await Socket.ConnectAsync(Session, true);
+
+            // Give the Unity thread a moment to update the IsConnected property
+            await Task.Delay(100); 
+
+            if (Socket.IsConnected)
+            {
+                Debug.Log("<color=cyan>Nakama Ready!</color> Socket is confirmed connected.");
+            }
+            else
+            {
+                Debug.LogWarning("Socket task finished, but IsConnected is still false. Retrying check...");
+            }
         }
-        else
+        catch (Exception ex)
         {
-            Debug.LogWarning("Socket task finished, but IsConnected is still false. Retrying check...");
+            Debug.LogError($"Socket Connection Failed: {ex.Message}");
         }
     }
-    catch (Exception ex)
-    {
-        Debug.LogError($"Socket Connection Failed: {ex.Message}");
-    }
-}
 
     // =======================================================================
     // MATCHMAKING & DATA FLOW
     // =======================================================================
 
-    public async Task TryJoinOrCreateGame()
+    /// <summary>
+    /// Connects to a match. Now accepts the game type and whether you want to play a bot!
+    /// </summary>
+    public async Task TryJoinOrCreateGame(string gameType = "tictactoe", bool playAgainstBot = true)
     {
-        // Add a simple retry loop or wait logic
-    int retryCount = 0;
-    while ((Socket == null || !Socket.IsConnected) && retryCount < 10)
-    {
-        Debug.Log("Waiting for socket to connect...");
-        await Task.Delay(500); // Wait half a second
-        retryCount++;
-    }
+        int retryCount = 0;
+        while ((Socket == null || !Socket.IsConnected) && retryCount < 10)
+        {
+            Debug.Log("Waiting for socket to connect...");
+            await Task.Delay(500); 
+            retryCount++;
+        }
 
-    if (Socket == null || !Socket.IsConnected)
-    {
-        Debug.LogError("Socket failed to connect in time!");
-        return;
-    }
-       
+        if (Socket == null || !Socket.IsConnected)
+        {
+            Debug.LogError("Socket failed to connect in time!");
+            return;
+        }
 
-        var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", "{}");
+        // Create the JSON payload to tell the server what game we want
+        string payload = $"{{\"gameType\":\"{gameType}\", \"isBotMatch\":{playAgainstBot.ToString().ToLower()}}}";
+        Debug.Log($"Sending RPC Payload: {payload}");
+
+        var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", payload);
         var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(rpcResponse.Payload);
         
         if (responseData.TryGetValue("matchId", out string matchId))
         {
-            // Join the match and save the reference to CurrentMatch
+            // Join the match and save the reference
             CurrentMatch = await Socket.JoinMatchAsync(matchId);
-            Debug.Log($"<color=green>Joined Match:</color> {CurrentMatch.Id}");
+            Debug.Log($"<color=green>Joined {gameType.ToUpper()} Match:</color> {CurrentMatch.Id}");
         }
     }
 
     /// <summary>
     /// Sends a move (OpCode 1) to the server. 
-    /// index: 0-8 representing the Tic-Tac-Toe grid.
+    /// index: 0-8 for Tic-Tac-Toe, 0-41 for Connect4.
     /// </summary>
     public async Task SendMove(int index)
     {
-       if (CurrentMatch == null) return;
+        if (CurrentMatch == null) return;
 
         // Create a simple JSON payload: {"position": 4}
         string payload = "{\"position\":" + index + "}";
@@ -138,17 +134,15 @@ Socket.ReceivedMatchState += OnReceivedMatchState;
     /// </summary>
     private void OnReceivedMatchState(IMatchState matchState)
     {
-        // Check if the message is a "Board Update" (OpCode 1)
         if (matchState.OpCode == 1)
         {
             string json = Encoding.UTF8.GetString(matchState.State);
             Debug.Log($"<color=yellow>Board Update Received:</color> {json}");
-            // NEXT STEP: Trigger your UI to redraw the board using this JSON!
-            // 3. Parse the JSON into a C# Object
+            
+            // Parse the JSON into the updated C# Object
             var state = Nakama.TinyJson.JsonParser.FromJson<MatchStatePayload>(json);
 
-            // 4. FIRE THE EVENT (Broadcast it)
-            // The '?.' ensures it only fires if something is actually listening
+            // Broadcast it to any listening UI managers
             OnMatchStateReceived?.Invoke(state);
         }
     }
@@ -162,11 +156,19 @@ Socket.ReceivedMatchState += OnReceivedMatchState;
     }
 }
 
+// Updated to match the new TypeScript GameState interface
 [System.Serializable]
 public class MatchStatePayload
 {
-    public string[] board; // Matches 'board' in TypeScript
-    public string nextTurn; // Matches 'nextTurn'
-    public string botUserId; // Matches 'botUserId'
-    public bool isBotMatch; // Matches 'isBotMatch'
+    public string gameType;      // e.g., "tictactoe" or "connect4"
+    public string[] board;       // The array of board positions
+    public string nextTurn;      // "X" or "O"
+    public bool isBotMatch;      // true or false
+    public string botUserId;     // e.g., "ai-bot-connect4"
+    public int maxPlayers;       // e.g., 2
+    
+    // Note: Nakama's TinyJson doesn't handle Dictionaries automatically in simple classes.
+    // If you need access to the 'marks' mapping (who is X and who is O), 
+    // you will likely need to parse it manually using Nakama.TinyJson.JsonParser directly 
+    // or use a library like Newtonsoft.Json.
 }

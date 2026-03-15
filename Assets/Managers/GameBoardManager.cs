@@ -50,6 +50,7 @@ public class GameBoardManager : MonoBehaviour
     public void AddTile(int tileId)
     {
         Debug.Log("Adding tile: " + tileId);
+        SpawnVisualTile(tileId - 1, "X");
         GameManager.Instance.AddTileToBoard(tileId);
     }
 
@@ -86,23 +87,42 @@ public class GameBoardManager : MonoBehaviour
             if (mark == "X" || mark == "O")
             {
                 Debug.Log($"<color=green>Updating UI:</color> Tile {i} is now {mark}");
-                
-                // CRITICAL: Check if we ALREADY spawned a tile here!
-                // If childCount is 0, it means this space is empty on our screen.
-                if (Tiles[i].transform.childCount == 1)
-                {
-                    Debug.Log($"<color=green>Updating UI:</color> Spawning {mark} at index {i}");
-                    
-                    // 1. Instantiate the prefab
-                    GameObject newTile = Instantiate(TilePrefab, Tiles[i].transform);
-                    
-                    // 2. Convert "X" or "O" back into your integer playerId (1 or 2)
-                    int playerId = (mark == "X") ? 1 : 2;
-                    
-                    // 3. Set the visual value
-                    newTile.GetComponent<TileController>().OnSetValue(playerId);
-                }
+                SpawnVisualTile(i, mark);
             }
         }
     }
+
+    /// <summary>
+/// Handles the physical spawning and initialization of a tile on the board.
+/// </summary>
+private void SpawnVisualTile(int index, string mark)
+{
+    // 1. Safety Check: If we already have a tile here (childCount > 1), stop.
+    // This prevents the server from double-spawning a tile you already predicted.
+    if (Tiles[index].transform.childCount > 1) 
+    {
+        return;
+    }
+
+    Debug.Log($"<color=cyan>Spawning Visual:</color> {mark} at index {index}");
+
+    // 2. Instantiate the prefab as a child of the specific slot
+    GameObject newTile = Instantiate(TilePrefab, Tiles[index].transform);
+
+    // 3. Logic Conversion: "X" -> Player 1, "O" -> Player 2
+    int playerId = (mark == "X") ? 1 : 2;
+
+    // 4. Update the visual component
+    TileController controller = newTile.GetComponent<TileController>();
+    if (controller != null)
+    {
+        controller.OnSetValue(playerId);
+    }
+
+    // 5. UX: Disable the button at this index so it can't be clicked again
+    if (placeTileOn != null && index < placeTileOn.Length)
+    {
+        placeTileOn[index].interactable = false;
+    }
+}
 }

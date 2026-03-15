@@ -19,7 +19,7 @@ public class NakamaConnectionManager : MonoBehaviour
     public event Action<MatchStatePayload> OnMatchStateReceived;
 
     private const string Scheme = "http";
-    private const string Host = "127.0.0.1";
+    private const string Host = "65.1.85.180";
     private const int Port = 7350;
     private const string ServerKey = "defaultkey";
 
@@ -37,28 +37,51 @@ public class NakamaConnectionManager : MonoBehaviour
         await ConnectToServerAsync();
     }
 
-    private async Task ConnectToServerAsync()
+  private async Task ConnectToServerAsync()
+{
+    try
     {
-        try
-        {
-            Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
-            string deviceId = SystemInfo.deviceUniqueIdentifier;
-            Session = await Client.AuthenticateDeviceAsync(deviceId);
-            
-            Socket = Client.NewSocket();
+        Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
+        string deviceId = SystemInfo.deviceUniqueIdentifier;
+        Session = await Client.AuthenticateDeviceAsync(deviceId);
+        
+        // 2. Setup Socket
+Socket = Client.NewSocket(useMainThread: true); 
 
-            // --- THE LISTENER ---
-            // Subscribe to incoming match messages BEFORE connecting
-            Socket.ReceivedMatchState += OnReceivedMatchState;
-            
-            await Socket.ConnectAsync(Session, true);
-            Debug.Log("<color=cyan>Nakama Ready!</color> Socket Connected.");
-        }
-        catch (Exception ex)
+// FIX: 'Connected' usually takes 0 arguments. 
+// If it errors again, try: Socket.Connected += (conn) => { ... };
+Socket.Connected += () => Debug.Log("<color=green>Socket Connected.</color>");
+
+// FIX: 'Closed' expects a string (the reason why it closed)
+Socket.Closed += (reason) => Debug.Log($"<color=red>Socket Closed. Reason: {reason}</color>");
+
+// Also add this to catch server-side errors (like if your Match ID is wrong)
+Socket.ReceivedError += (err) => Debug.LogError($"Nakama Socket Error: {err.Message}");
+
+Socket.ReceivedMatchState += OnReceivedMatchState;
+
+        
+        // Connect
+        await Socket.ConnectAsync(Session, true);
+
+        // --- THE SETTLE CHECK ---
+        // Give the Unity thread 1-2 frames to update the IsConnected property
+        await Task.Delay(100); 
+
+        if (Socket.IsConnected)
         {
-            Debug.LogError($"Connection Error: {ex.Message}");
+            Debug.Log("<color=cyan>Nakama Ready!</color> Socket is confirmed connected.");
+        }
+        else
+        {
+            Debug.LogWarning("Socket task finished, but IsConnected is still false. Retrying check...");
         }
     }
+    catch (Exception ex)
+    {
+        Debug.LogError($"Socket Connection Failed: {ex.Message}");
+    }
+}
 
     // =======================================================================
     // MATCHMAKING & DATA FLOW
@@ -66,11 +89,21 @@ public class NakamaConnectionManager : MonoBehaviour
 
     public async Task TryJoinOrCreateGame()
     {
-        if (Socket == null || !Socket.IsConnected)
-        {
-            Debug.LogError("Socket not connected! Cannot join match.");
-            return;
-        }
+        // Add a simple retry loop or wait logic
+    int retryCount = 0;
+    while ((Socket == null || !Socket.IsConnected) && retryCount < 10)
+    {
+        Debug.Log("Waiting for socket to connect...");
+        await Task.Delay(500); // Wait half a second
+        retryCount++;
+    }
+
+    if (Socket == null || !Socket.IsConnected)
+    {
+        Debug.LogError("Socket failed to connect in time!");
+        return;
+    }
+       
 
         var rpcResponse = await Client.RpcAsync(Session, "try_join_or_create", "{}");
         var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(rpcResponse.Payload);

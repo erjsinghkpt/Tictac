@@ -52,7 +52,9 @@ public class GameBoardManager : MonoBehaviour
 
     public void AddTile(int tileId)
     {
-        if (isGameOver) return;
+       if(!GameManager.Instance.CanPlaceTile(tileId)) {
+        return;
+       }
 
         // Convert 1-based UI ID to 0-based array index
         int index = tileId - 1;
@@ -87,6 +89,8 @@ public class GameBoardManager : MonoBehaviour
                 {
                     HandleGameEnd(serverState.winner);
                 }
+
+                GameManager.Instance.UpdateGameState(serverState);
             });
         }
     }
@@ -103,6 +107,13 @@ public class GameBoardManager : MonoBehaviour
             if (mark == "X" || mark == "O")
             {
                 SpawnVisualTile(i, mark);
+            } else {
+                Transform tileSlot = Tiles[i].transform;
+                if (tileSlot.childCount > 1)
+                 {
+                     Debug.LogWarning($"<color=red>Reconciliation:</color> Removing local tile at {i} because server says it's empty.");
+                    DestroyLocalTile(tileSlot);
+                }
             }
         }
     }
@@ -118,14 +129,16 @@ public class GameBoardManager : MonoBehaviour
         // Setup Visuals
         int playerId = (mark == "X") ? 1 : 2;
         newTile.GetComponent<TileController>()?.OnSetValue(playerId);
-
-        // Lock button interaction
-        if (index < placeTileOn.Length && placeTileOn[index] != null)
+    }
+    // Helper to safely clear a slot
+    private void DestroyLocalTile(Transform slot)
+    {
+        // Start from index 1 to avoid destroying the slot's own background/text (index 0)
+        for (int i = 1; i < slot.childCount; i++)
         {
-            placeTileOn[index].interactable = false;
+            Destroy(slot.GetChild(i).gameObject);
         }
     }
-
     private void HandleGameEnd(string winner)
     {
         if (isGameOver) return;

@@ -166,4 +166,13 @@ public class GameModel
         Winner = 0;
         IsGameOver = false;
     }
+
+    public void UpdateFromServer(MatchStatePayload serverState) {
+        if(serverState.nextTurn == "X") {
+           CurrentPlayer = 1; 
+        }
+        else {
+             CurrentPlayer = 2; 
+        }
+    }
 }

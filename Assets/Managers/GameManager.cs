@@ -81,4 +81,27 @@ public class GameManager : MonoBehaviour
     {
         await _gameModel.MakeMove(id);
     }
+
+    /// <summary>
+/// Independent check to see if a local move is currently valid.
+/// </summary>
+public bool CanPlaceTile(int index)
+{
+    // 1. If the game is already over, nobody moves.
+    if (_gameModel.IsGameOver) return false;
+
+    // 2. Check if it's actually our turn (X)
+    // We get this from the GameManager which stays synced with Nakama
+    if (_gameModel.CurrentPlayer != 1) 
+    {
+        Debug.Log("<color=yellow>Wait for your turn!</color>");
+        return false;
+    }
+    return true;
+}
+
+public void UpdateGameState(MatchStatePayload serverState){
+   _gameModel.UpdateFromServer(serverState);
+}
+
 }

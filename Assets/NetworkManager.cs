@@ -42,7 +42,25 @@ public class NakamaConnectionManager : MonoBehaviour
         try
         {
             Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
-            string deviceId = SystemInfo.deviceUniqueIdentifier;
+            
+            // --- UPDATED AUTHENTICATION LOGIC ---
+            // 1. Try to load an existing unique ID for this specific installation
+            string deviceId = PlayerPrefs.GetString("NakamaDeviceId", "");
+
+            // 2. If it doesn't exist (first time running), generate a random one and save it
+            if (string.IsNullOrEmpty(deviceId))
+            {
+                deviceId = System.Guid.NewGuid().ToString();
+                PlayerPrefs.SetString("NakamaDeviceId", deviceId);
+                PlayerPrefs.Save();
+                Debug.Log($"Generated new unique Device ID: {deviceId}");
+            }
+            else
+            {
+                Debug.Log($"Loaded existing Device ID: {deviceId}");
+            }
+
+            // 3. Authenticate using our forced unique ID
             Session = await Client.AuthenticateDeviceAsync(deviceId);
             
             // Setup Socket

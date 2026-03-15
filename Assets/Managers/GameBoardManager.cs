@@ -5,39 +5,38 @@ using System.Collections.Generic;
 
 public class GameBoardManager : MonoBehaviour
 {
-    [SerializeField]
-    GameObject[] Tiles;
+    [Header("Board Setup")]
+    [SerializeField] private GameObject[] Tiles;
+    [SerializeField] private GameObject TilePrefab;
+    [SerializeField] private Button[] placeTileOn;
 
-    [SerializeField]
-    GameObject TilePrefab;
+    [Header("UI Popups (Optional)")]
+    [SerializeField] private GameObject winPopup; // Assign in Inspector if you have one
 
-    [SerializeField] 
-    private Button[] placeTileOn;
+    private readonly Queue<Action> mainThreadActions = new Queue<Action>();
+    private bool isGameOver = false;
 
-    // A simple queue to safely push background network events to the Main Thread
-    private Queue<Action> mainThreadActions = new Queue<Action>();
+    #region Unity Lifecycle
 
-    void OnEnable()
+    private void OnEnable()
     {
-        // Subscribe to the Nakama broadcast event when this object is active
         if (NakamaConnectionManager.Instance != null)
         {
             NakamaConnectionManager.Instance.OnMatchStateReceived += OnServerBoardUpdated;
         }
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
-        // Always unsubscribe to prevent memory leaks!
         if (NakamaConnectionManager.Instance != null)
         {
             NakamaConnectionManager.Instance.OnMatchStateReceived -= OnServerBoardUpdated;
         }
     }
 
-    void Update()
+    private void Update()
     {
-        // Safely execute any UI updates that were sent from the network thread
+        // Process network events on the Main Thread
         lock (mainThreadActions)
         {
             while (mainThreadActions.Count > 0)
@@ -47,82 +46,109 @@ public class GameBoardManager : MonoBehaviour
         }
     }
 
+    #endregion
+
+    #region Public API
+
     public void AddTile(int tileId)
     {
-        Debug.Log("Adding tile: " + tileId);
-        SpawnVisualTile(tileId - 1, "X");
+        if (isGameOver) return;
+
+        // Convert 1-based UI ID to 0-based array index
+        int index = tileId - 1;
+
+        Debug.Log($"Local Prediction: Adding X to tile index {index}");
+        
+        // 1. Prediction: Visual feedback at 0ms latency
+        SpawnVisualTile(index, "X");
+
+        // 2. Authoritative: Send request to Nakama
         GameManager.Instance.AddTileToBoard(tileId);
     }
 
-    // --- NEW LISTENER LOGIC ---
+    #endregion
 
-    /// <summary>
-    /// This triggers automatically when NakamaConnectionManager fires the event.
-    /// Note: This runs on a background thread!
-    /// </summary>
+    #region Network Event Handling
+
     private void OnServerBoardUpdated(MatchStatePayload serverState)
     {
-        // Lock the queue and add our UI update action to it
         lock (mainThreadActions)
         {
             mainThreadActions.Enqueue(() =>
             {
-                // This code will now safely run in the Update() loop
+                // Update board visuals
                 UpdateVisualBoard(serverState.board);
+                // 2. Defensive Winner Check
+                // This handles C# null, "", and the literal string "null" from JSON
+                bool hasRealWinner = !string.IsNullOrEmpty(serverState.winner) && 
+                                 serverState.winner != "null";
+                // Handle Game End
+                if (hasRealWinner)
+                {
+                    HandleGameEnd(serverState.winner);
+                }
             });
         }
     }
 
-    /// <summary>
-    /// Safely redraws the board based on the server's Source of Truth
-    /// </summary>
+    #endregion
+
+    #region Board Logic
+
     private void UpdateVisualBoard(string[] serverBoard)
     {
-        // Loop through all 9 spots from the server's array
         for (int i = 0; i < serverBoard.Length; i++)
         {
             string mark = serverBoard[i];
-
-            // In TypeScript, empty spots are 0. So we only update if it's "X" or "O"
             if (mark == "X" || mark == "O")
             {
-                Debug.Log($"<color=green>Updating UI:</color> Tile {i} is now {mark}");
                 SpawnVisualTile(i, mark);
             }
         }
     }
 
-    /// <summary>
-/// Handles the physical spawning and initialization of a tile on the board.
-/// </summary>
-private void SpawnVisualTile(int index, string mark)
-{
-    // 1. Safety Check: If we already have a tile here (childCount > 1), stop.
-    // This prevents the server from double-spawning a tile you already predicted.
-    if (Tiles[index].transform.childCount > 1) 
+    private void SpawnVisualTile(int index, string mark)
     {
-        return;
+        // Safety: Prevent double-spawning (Prediction vs Server Update)
+        // ChildCount > 1 because the slot itself usually has 1 child (text/bg)
+        if (Tiles[index].transform.childCount > 1) return;
+
+        GameObject newTile = Instantiate(TilePrefab, Tiles[index].transform);
+        
+        // Setup Visuals
+        int playerId = (mark == "X") ? 1 : 2;
+        newTile.GetComponent<TileController>()?.OnSetValue(playerId);
+
+        // Lock button interaction
+        if (index < placeTileOn.Length && placeTileOn[index] != null)
+        {
+            placeTileOn[index].interactable = false;
+        }
     }
 
-    Debug.Log($"<color=cyan>Spawning Visual:</color> {mark} at index {index}");
-
-    // 2. Instantiate the prefab as a child of the specific slot
-    GameObject newTile = Instantiate(TilePrefab, Tiles[index].transform);
-
-    // 3. Logic Conversion: "X" -> Player 1, "O" -> Player 2
-    int playerId = (mark == "X") ? 1 : 2;
-
-    // 4. Update the visual component
-    TileController controller = newTile.GetComponent<TileController>();
-    if (controller != null)
+    private void HandleGameEnd(string winner)
     {
-        controller.OnSetValue(playerId);
+        if (isGameOver) return;
+        isGameOver = true;
+
+        // Freeze all buttons
+        foreach (var btn in placeTileOn)
+        {
+            if (btn != null) btn.interactable = false;
+        }
+
+        if (winner == "draw")
+        {
+            Debug.Log("<color=orange>🏁 Game Over: DRAW!</color>");
+        }
+        else
+        {
+            Debug.Log($"<color=gold>🏆 Game Over: {winner} WINS!</color>");
+        }
+        
+        // Optional: Show your UI Popup here
+        if (winPopup != null) winPopup.SetActive(true);
     }
 
-    // 5. UX: Disable the button at this index so it can't be clicked again
-    if (placeTileOn != null && index < placeTileOn.Length)
-    {
-        placeTileOn[index].interactable = false;
-    }
-}
+    #endregion
 }

@@ -189,4 +189,7 @@ public class MatchStatePayload
     // If you need access to the 'marks' mapping (who is X and who is O), 
     // you will likely need to parse it manually using Nakama.TinyJson.JsonParser directly 
     // or use a library like Newtonsoft.Json.
+    // NEW FIELD: Tracks the game result
+    // Will be null while playing, or "X", "O", or "draw" when finished
+    public string winner;
 }

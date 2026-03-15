@@ -29,7 +29,7 @@ public class PlayerView : MonoBehaviour
         if(nameText != null)
         {
             Debug.Log($"nameText type: {nameText.GetType()}, gameObject active: {nameText.gameObject.activeInHierarchy}");
-             nameText.text = newName;
+            nameText.text = newName;
             Debug.Log($"Updating name in View to: {newName} - Updated Text: {nameText.text}");
         }
     }

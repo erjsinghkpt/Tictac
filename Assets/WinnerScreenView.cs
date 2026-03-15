@@ -23,7 +23,7 @@ public class WinnerScreenView : MonoBehaviour
         // 2. Execute the game logic
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.FindMeAGame();
+            GameManager.Instance.RePlay();
         }
     }
 

@@ -15,6 +15,7 @@ public class NakamaConnectionManager : MonoBehaviour
     
     // Store the current match so we can send data to it later
     public IMatch CurrentMatch { get; private set; }
+    
     // Any script can subscribe to this to listen for board updates!
     public event Action<MatchStatePayload> OnMatchStateReceived;
 
@@ -22,6 +23,8 @@ public class NakamaConnectionManager : MonoBehaviour
     private const string Host = "65.1.85.180";
     private const int Port = 7350;
     private const string ServerKey = "defaultkey";
+
+    #region Unity Lifecycle & Setup
 
     private async void Awake()
     {
@@ -37,13 +40,24 @@ public class NakamaConnectionManager : MonoBehaviour
         await ConnectToServerAsync();
     }
 
+    private async void OnApplicationQuit()
+    {
+        if (Socket != null)
+        {
+            await Socket.CloseAsync();
+        }
+    }
+
+    #endregion
+
+    #region Authentication & Connection
+
     private async Task ConnectToServerAsync()
     {
         try
         {
             Client = new Client(Scheme, Host, Port, ServerKey, UnityWebRequestAdapter.Instance);
             
-            // --- UPDATED AUTHENTICATION LOGIC ---
             // 1. Try to load an existing unique ID for this specific installation
             string deviceId = PlayerPrefs.GetString("NakamaDeviceId", "");
 
@@ -92,12 +106,12 @@ public class NakamaConnectionManager : MonoBehaviour
         }
     }
 
-    // =======================================================================
-    // MATCHMAKING & DATA FLOW
-    // =======================================================================
+    #endregion
+
+    #region Matchmaking & Data Flow
 
     /// <summary>
-    /// Connects to a match. Now accepts the game type and whether you want to play a bot!
+    /// Connects to a match. Accepts the game type and whether you want to play a bot.
     /// </summary>
     public async Task TryJoinOrCreateGame(string gameType = "tictactoe", bool playAgainstBot = true)
     {
@@ -132,7 +146,6 @@ public class NakamaConnectionManager : MonoBehaviour
 
     /// <summary>
     /// Sends a move (OpCode 1) to the server. 
-    /// index: 0-8 for Tic-Tac-Toe, 0-41 for Connect4.
     /// </summary>
     public async Task SendMove(int index)
     {
@@ -146,6 +159,78 @@ public class NakamaConnectionManager : MonoBehaviour
         await Socket.SendMatchStateAsync(CurrentMatch.Id, 1, newState);
         Debug.Log($"Sent move to position: {index}");
     }
+
+    /// <summary>
+    /// Sends a Soft Reset signal to clear the board but keep the players in the room.
+    /// </summary>
+/// <summary>
+    /// Sends a Soft Reset signal to clear the board but keep the players in the room.
+    /// </summary>
+   /// <summary>
+    /// Sends a Soft Reset signal via RPC to clear the board, then checks for success.
+    /// </summary>
+    public async Task SendResetSignal()
+    {
+        if (CurrentMatch == null)
+        {
+            Debug.LogWarning("Cannot reset: No active match found.");
+            return;
+        }
+
+        string payload = $"{{\"matchId\":\"{CurrentMatch.Id}\"}}";
+        
+        try 
+        {
+            // 1. Capture the response from the server
+            var response = await Client.RpcAsync(Session, "reset_match", payload);
+            
+            // 2. Parse the JSON string returned by your TypeScript code
+            var responseData = Nakama.TinyJson.JsonParser.FromJson<Dictionary<string, string>>(response.Payload);
+            
+            // 3. Check for the "status" key
+            if (responseData != null && responseData.TryGetValue("status", out string status))
+            {
+                if (status == "ok" || status == "success")
+                {
+                    
+                    Debug.Log("<color=green>Reset RPC successful!</color> The server has wiped the board.");
+                    // You don't need to manually clear the UI here! 
+                    // The server will broadcast the empty board via OnReceivedMatchState.
+                }
+                else
+                {
+                    Debug.LogWarning($"<color=yellow>Reset RPC returned an unexpected status:</color> {status}");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"<color=yellow>Reset RPC succeeded, but payload was unrecognized:</color> {response.Payload}");
+            }
+        }
+        catch (Exception ex)
+        {
+            // This catches actual server errors (e.g., if the match doesn't exist or your TS code throws an Error)
+            Debug.LogError($"Failed to send reset RPC: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Leaves the current match and finds a completely new one (Hard Reset).
+    /// </summary>
+    public async Task ReconnectToNewGame(string gameType, bool isBot)
+    {
+        if (CurrentMatch != null)
+        {
+            await Socket.LeaveMatchAsync(CurrentMatch.Id);
+            CurrentMatch = null;
+        }
+
+        await TryJoinOrCreateGame(gameType, isBot);
+    }
+
+    #endregion
+
+    #region Server Callbacks
 
     /// <summary>
     /// Called automatically whenever the server broadcasts a message to this match.
@@ -165,31 +250,22 @@ public class NakamaConnectionManager : MonoBehaviour
         }
     }
 
-    private async void OnApplicationQuit()
-    {
-        if (Socket != null)
-        {
-            await Socket.CloseAsync();
-        }
-    }
+    #endregion
 }
+
+#region Data Models
 
 // Updated to match the new TypeScript GameState interface
 [System.Serializable]
 public class MatchStatePayload
 {
-    public string gameType;      // e.g., "tictactoe" or "connect4"
-    public string[] board;       // The array of board positions
-    public string nextTurn;      // "X" or "O"
-    public bool isBotMatch;      // true or false
-    public string botUserId;     // e.g., "ai-bot-connect4"
-    public int maxPlayers;       // e.g., 2
-    
-    // Note: Nakama's TinyJson doesn't handle Dictionaries automatically in simple classes.
-    // If you need access to the 'marks' mapping (who is X and who is O), 
-    // you will likely need to parse it manually using Nakama.TinyJson.JsonParser directly 
-    // or use a library like Newtonsoft.Json.
-    // NEW FIELD: Tracks the game result
-    // Will be null while playing, or "X", "O", or "draw" when finished
-    public string winner;
+    public string gameType;      
+    public string[] board;       
+    public string nextTurn;      
+    public bool isBotMatch;      
+    public string botUserId;     
+    public int maxPlayers;       
+    public string winner;        // Will be null while playing, or "X", "O", or "draw" when finished
 }
+
+#endregion

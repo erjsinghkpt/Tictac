@@ -112,4 +112,8 @@ public void UpdateGameState(MatchStatePayload serverState){
    _gameModel.UpdateFromServer(serverState);
 }
 
+public void RePlay(){
+    NakamaConnectionManager.Instance.SendResetSignal();
+    OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameStart);
+}
 }

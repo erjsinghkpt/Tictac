@@ -588,12 +588,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 0
+  m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 800, y: 600}
+  m_ReferenceResolution: {x: 1920, y: 1080}
   m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0
+  m_MatchWidthOrHeight: 1
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
@@ -1002,6 +1002,26 @@ PrefabInstance:
       propertyPath: m_Name
       value: GameBoard
       objectReference: {fileID: 0}
+    - target: {fileID: 3872492348250072358, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3919441328598084359, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 522.5463
+      objectReference: {fileID: 0}
+    - target: {fileID: 3919441328598084359, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 614.26
+      objectReference: {fileID: 0}
+    - target: {fileID: 3919441328598084359, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -1.6607
+      objectReference: {fileID: 0}
+    - target: {fileID: 3919441328598084359, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -134.13
+      objectReference: {fileID: 0}
     - target: {fileID: 3965179027184179549, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_IntArgument
       value: 8
@@ -1158,6 +1178,26 @@ PrefabInstance:
       propertyPath: m_Color.a
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9069010698651352709, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 123
+      objectReference: {fileID: 0}
+    - target: {fileID: 9077446937533843950, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 780.7936
+      objectReference: {fileID: 0}
+    - target: {fileID: 9077446937533843950, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 1275.9879
+      objectReference: {fileID: 0}
+    - target: {fileID: 9077446937533843950, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 12.3208
+      objectReference: {fileID: 0}
+    - target: {fileID: 9077446937533843950, guid: a707b9b05e3bf4e959eccb3654e1bd3b, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -13.2455
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1255,13 +1295,29 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4433662140070534033, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 680.234
+      objectReference: {fileID: 0}
+    - target: {fileID: 4433662140070534033, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 1150.6925
+      objectReference: {fileID: 0}
+    - target: {fileID: 4433662140070534033, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 5.7521
+      objectReference: {fileID: 0}
+    - target: {fileID: 4433662140070534033, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -11.6254
+      objectReference: {fileID: 0}
     - target: {fileID: 4716530762770602758, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
       propertyPath: m_Name
       value: EnterLobby
       objectReference: {fileID: 0}
     - target: {fileID: 4716530762770602758, guid: ada5b8e224484498bb97fec8b1c3d603, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

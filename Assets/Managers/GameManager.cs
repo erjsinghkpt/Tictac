@@ -82,6 +82,14 @@ public class GameManager : MonoBehaviour
         await _gameModel.MakeMove(id);
     }
 
+
+    public async Task OpenWinnerScreen(){
+        Debug.Log("We have a WINNER!!");
+        await Task.Delay(3000);
+        // ONLY once the room is joined do we change the UI/Stage!
+        OnGameStageChanged?.Invoke((int)CanvasManager.CanvasState.GameComplete);
+    }
+
     /// <summary>
 /// Independent check to see if a local move is currently valid.
 /// </summary>

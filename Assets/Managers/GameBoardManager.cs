@@ -149,7 +149,6 @@ public class GameBoardManager : MonoBehaviour
         {
             if (btn != null) btn.interactable = false;
         }
-
         if (winner == "draw")
         {
             Debug.Log("<color=orange>🏁 Game Over: DRAW!</color>");
@@ -159,8 +158,7 @@ public class GameBoardManager : MonoBehaviour
             Debug.Log($"<color=gold>🏆 Game Over: {winner} WINS!</color>");
         }
         
-        // Optional: Show your UI Popup here
-        if (winPopup != null) winPopup.SetActive(true);
+        GameManager.Instance.OpenWinnerScreen();
     }
 
     #endregion

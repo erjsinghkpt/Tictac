@@ -6,7 +6,8 @@ public class CanvasManager : MonoBehaviour
     {   
         EnterNameView,
         SearchPlayerView,
-        GameStart
+        GameStart,
+        GameComplete
     }
 
     public static  CanvasManager Instance { get; private set; }
@@ -15,6 +16,7 @@ public class CanvasManager : MonoBehaviour
     [SerializeField] private GameObject EnterNameViewPrefab;
     [SerializeField] private GameObject SearchPlayerViewPrefab;
     [SerializeField] private GameObject GameBoard;
+    [SerializeField] private GameObject WinnerScreen;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -42,11 +44,9 @@ public class CanvasManager : MonoBehaviour
 
     void OnGameStageChanged(int stage)
     {
-        if((CanvasState)stage == CanvasState.GameStart)
-        {
-            currentState = CanvasState.GameStart;
-            onStateChange();
-        }
+        Debug.Log("CanvasManager OnGameStageChanged Stage: " + stage);
+        currentState = (CanvasState)stage;
+        onStateChange();
     }
     // Update is called once per frame
     void onStateChange(string name = "")
@@ -54,6 +54,7 @@ public class CanvasManager : MonoBehaviour
         EnterNameViewPrefab.SetActive(false);
         SearchPlayerViewPrefab.SetActive(false);
         GameBoard.SetActive(false);
+        WinnerScreen.SetActive(false);
         switch (currentState)
         {
             case CanvasState.EnterNameView:
@@ -65,6 +66,9 @@ public class CanvasManager : MonoBehaviour
                 break;
             case CanvasState.GameStart:
                 GameBoard.SetActive(true);
+                break;
+            case CanvasState.GameComplete:
+                WinnerScreen.SetActive(true);
                 break;
         }
     }

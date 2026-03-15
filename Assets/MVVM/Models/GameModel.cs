@@ -168,11 +168,23 @@ public class GameModel
     }
 
     public void UpdateFromServer(MatchStatePayload serverState) {
+        Debug.Log("GAME MODEL Update from server");
+        int setTile = 0;
         if(serverState.nextTurn == "X") {
            CurrentPlayer = 1; 
         }
-        else {
-             CurrentPlayer = 2; 
+        else 
+        {
+            CurrentPlayer = 2; 
+        }
+        for (int i = 0; i < serverState.board.Length; i++)
+        {
+            if (serverState.board[i] == "X" || serverState.board[i] == "O") {
+                setTile++;
+            }
+        }
+        if(setTile == 0) {
+            Reset();
         }
     }
 }

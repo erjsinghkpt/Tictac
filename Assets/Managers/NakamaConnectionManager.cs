@@ -20,7 +20,7 @@ public class NakamaConnectionManager : MonoBehaviour
     public event Action<MatchStatePayload> OnMatchStateReceived;
 
     private const string Scheme = "http";
-    private const string Host = "65.1.85.180";
+    private const string Host = "13.204.23.151";
     private const int Port = 7350;
     private const string ServerKey = "defaultkey";
 

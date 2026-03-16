@@ -235,20 +235,23 @@ public class NakamaConnectionManager : MonoBehaviour
     /// <summary>
     /// Called automatically whenever the server broadcasts a message to this match.
     /// </summary>
-    private void OnReceivedMatchState(IMatchState matchState)
+  private async void OnReceivedMatchState(IMatchState matchState)
+{
+    if (matchState.OpCode == 1)
     {
-        if (matchState.OpCode == 1)
-        {
-            string json = Encoding.UTF8.GetString(matchState.State);
-            Debug.Log($"<color=yellow>Board Update Received:</color> {json}");
-            
-            // Parse the JSON into the updated C# Object
-            var state = Nakama.TinyJson.JsonParser.FromJson<MatchStatePayload>(json);
+        string json = Encoding.UTF8.GetString(matchState.State);
+        Debug.Log($"<color=yellow>Board Update Received:</color> {json}");
+        
+        // Parse the JSON into the updated C# Object
+        var state = Nakama.TinyJson.JsonParser.FromJson<MatchStatePayload>(json);
 
-            // Broadcast it to any listening UI managers
-            OnMatchStateReceived?.Invoke(state);
-        }
+        // Add delay (example: 700 ms bot thinking time)
+        await Task.Delay(700);
+
+        // Broadcast it to UI managers
+        OnMatchStateReceived?.Invoke(state);
     }
+}
 
     #endregion
 }

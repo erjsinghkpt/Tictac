@@ -81,7 +81,6 @@ public class GameManager : MonoBehaviour
     public async void AddTileToBoard(int id)
     {
         var result = await _gameModel.MakeMove(id);
-        serverCall = false;
     }
 
 

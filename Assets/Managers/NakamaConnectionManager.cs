@@ -157,7 +157,7 @@ public class NakamaConnectionManager : MonoBehaviour
 
         // OpCode 1 = "Move" as defined in our TypeScript backend
         await Socket.SendMatchStateAsync(CurrentMatch.Id, 1, newState);
-        Debug.Log($"Sent move to position: {index}");
+        Debug.Log($"Sent move to position: {index} result");
     }
 
     /// <summary>

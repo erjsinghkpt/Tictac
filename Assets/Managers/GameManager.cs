@@ -10,6 +10,7 @@ public class GameManager : MonoBehaviour
     // Singleton instance - accessible from anywhere via GameManager.Instance
     public static GameManager Instance { get; private set; }
     private GameModel _gameModel;
+    public bool serverCall = false;
 
     // ViewModels - created here, accessed by Views
     public PlayerViewModel PlayerViewModel { get; private set; }
@@ -63,7 +64,7 @@ public class GameManager : MonoBehaviour
     {
         // 2. This is the modern async equivalent of 'yield return new WaitForSeconds(3f)'
         // Task.Delay uses milliseconds, so 3 seconds = 3000ms
-        await Task.Delay(3000);
+        await Task.Delay(2000);
 
         // 3. Now we can safely and properly wait for matchmaking to finish!
         await TestMatchmaking();
@@ -79,7 +80,8 @@ public class GameManager : MonoBehaviour
     }
     public async void AddTileToBoard(int id)
     {
-        await _gameModel.MakeMove(id);
+        var result = await _gameModel.MakeMove(id);
+        serverCall = false;
     }
 
 
@@ -113,5 +115,6 @@ public void RePlay(){
 }
 public void UpdateGameState(MatchStatePayload serverState){
    _gameModel.UpdateFromServer(serverState);
+   GameManager.Instance.serverCall = false;
 }
 }

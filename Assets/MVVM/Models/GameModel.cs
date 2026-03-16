@@ -67,9 +67,9 @@ public class GameModel
         
         // 4. NETWORK: Tell the server what we just did so it can update the opponent!
         // (Assuming SendMove expects the 0-8 index, we send buttonIndex - 1)
-        await NakamaConnectionManager.Instance.SendMove(buttonIndex - 1);
+       await NakamaConnectionManager.Instance.SendMove(buttonIndex - 1);
         
-        return Board[row, col];
+       return Board[row, col];
     }
 
 

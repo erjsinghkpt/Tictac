@@ -52,11 +52,13 @@ public class GameBoardManager : MonoBehaviour
 
     public void AddTile(int tileId)
     {
-       if(!GameManager.Instance.CanPlaceTile(tileId)) {
+        
+       if(GameManager.Instance.serverCall || !GameManager.Instance.CanPlaceTile(tileId)) {
          Debug.Log($" AddTile {tileId} stopped");
         return;
        }
 
+        GameManager.Instance.serverCall = true;
         // Convert 1-based UI ID to 0-based array index
         int index = tileId - 1;
 

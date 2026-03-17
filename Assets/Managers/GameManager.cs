@@ -35,7 +35,7 @@ public class GameManager : MonoBehaviour
     private void InitializeGame()
     {
         // Create Models
-        PlayerModel playerModel = new PlayerModel("Hero", 100);
+        PlayerModel playerModel = new PlayerModel("Player", 100);
 
         // Create ViewModels with their Models
         PlayerViewModel = new PlayerViewModel(playerModel);
